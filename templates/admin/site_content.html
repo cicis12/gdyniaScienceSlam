@@ -2,6 +2,7 @@
 {% block head_extra %}
 <link rel="stylesheet" href="{{ asset_url('css/admin-content.css') }}">
 <script src="{{ asset_url('js/system-settings.js') }}" defer></script>
+<script src="{{ asset_url('js/footer-editor.js') }}" defer></script>
 {% endblock %}
 {% block content %}
 <main class="content-admin settings-workspace">
@@ -77,6 +78,31 @@
       <label>E-mail kontaktowy<textarea name="email" rows="2" maxlength="10000">{{ site_settings.footer.email }}</textarea></label>
       <label>Lokalizacja<textarea name="location" rows="2" maxlength="10000">{{ site_settings.footer.location }}</textarea></label>
       <label>Dodatkowy tekst<textarea name="additional" rows="5" maxlength="10000">{{ site_settings.footer.additional }}</textarea></label>
+      <label>Opis logo (tekst alternatywny)<input name="logo_alt" maxlength="300" value="{{ site_settings.footer.logo_alt }}"></label>
+      <label>Prawa autorskie<input name="copyright" maxlength="10000" value="{{ site_settings.footer.copyright }}"></label>
+      <input type="hidden" name="links_editor" value="1">
+      {% macro link_row(prefix, link, social=false) %}
+      <div class="footer-editor-row" data-footer-row>
+        <label>Nazwa<input name="{{ prefix }}_label" value="{{ link.label|default('') }}" required maxlength="2000"></label>
+        <label>Adres linku<input name="{{ prefix }}_href" value="{{ link.href|default('') }}" placeholder="https://… lub /strona" required maxlength="2000"></label>
+        {% if social %}
+        <label>Platforma / ikona<select name="social_platform">{% for platform in footer_platforms %}<option value="{{ platform }}" {% if link.platform|default('instagram') == platform %}selected{% endif %}>{{ platform }}</option>{% endfor %}</select></label>
+        <label>Własna ikona (opcjonalny adres obrazu)<input name="social_icon_url" value="{{ link.icon_url|default('') }}" placeholder="https://… lub /static/…" maxlength="2000"></label>
+        {% endif %}
+        <div class="settings-actions"><button type="button" data-footer-up>W górę</button><button type="button" data-footer-down>W dół</button><button type="button" data-footer-remove>Usuń</button></div>
+      </div>
+      {% endmacro %}
+      <fieldset><legend>Linki do stron</legend>
+        <div data-footer-list="page">{% for link in site_settings.footer.page_links %}{{ link_row('page', link) }}{% endfor %}</div>
+        <button type="button" data-footer-add="page">Dodaj link do strony</button>
+      </fieldset>
+      <fieldset><legend>Media społecznościowe</legend>
+        <p>Wybierz platformę i jej ikonę lub podaj własny obraz. Nazwa służy również jako opis dla czytników ekranu. Linki są wyświetlane w podanej kolejności.</p>
+        <div data-footer-list="social">{% for link in site_settings.footer.social_links %}{{ link_row('social', link, true) }}{% endfor %}</div>
+        <button type="button" data-footer-add="social">Dodaj platformę</button>
+      </fieldset>
+      <template id="footer-page-row">{{ link_row('page', {}) }}</template>
+      <template id="footer-social-row">{{ link_row('social', {}, true) }}</template>
       <button type="submit">Zapisz stopkę</button>
     </form>
   </section>

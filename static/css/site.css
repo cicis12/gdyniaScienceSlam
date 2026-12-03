@@ -142,9 +142,21 @@ body .site-nav {
   min-height: 88px;
 }
 
+.site-brand {
+  flex-shrink: 0;
+  width: min(250px, 42vw);
+}
+
+.site-brand .site-logo {
+  width: min(205px, 42vw);
+  height: 64px;
+  margin-inline: auto;
+}
+
 .site-brand img {
   display: block;
-  width: min(250px, 42vw);
+  width: 100%;
+  height: 100%;
   max-height: 64px;
   object-fit: contain;
   filter: brightness(0) invert(1);
@@ -913,7 +925,9 @@ img {
 
 @media (max-width: 767px) {
   .site-nav-inner { min-height: 72px; }
-  .site-brand img { width: min(210px, 58vw); max-height: 54px; }
+  .site-brand { width: min(210px, 58vw); }
+  .site-brand .site-logo { width: min(173px, 58vw); height: 54px; }
+  .site-brand img { max-height: 54px; }
   .home-hero { min-height: min(620px, 76svh); background-position: 56% center; }
   .home-hero::before { background: rgba(6, 16, 29, 0.66); }
   .home-hero-title { font-size: 3rem; }
@@ -1052,3 +1066,30 @@ img {
 #referral-consent-status { margin-top: 1rem; }
 
 body.public-site #referral-consent h2 { color: var(--theme-light-heading, #18395d) !important; }
+
+/* Shared footer: identity, page links and social channels. */
+.site-footer { padding: 2.5rem clamp(2rem, 4vw, 4rem) 1rem; text-align: left; }
+.footer-inner { max-width: 1232px; margin-inline: auto; }
+.footer-main { display: grid; grid-template-columns: minmax(260px, 1fr) auto minmax(150px, 1fr); align-items: center; gap: 2.5rem; }
+.footer-logo { display: block; width: 220px; height: auto; margin-bottom: 1.5rem; filter: brightness(0) invert(1); }
+.footer-contact, .footer-location { display: flex; align-items: flex-start; gap: .65rem; margin-top: .5rem; font-size: .95rem; overflow-wrap: anywhere; }
+.footer-contact > svg, .footer-location > svg { width: 16px; height: 20px; flex: 0 0 16px; fill: currentColor; color: var(--powder-300); }
+.footer-page-links, .footer-social-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1.75rem; }
+.footer-social-links { justify-content: flex-end; }
+.footer-social-links svg, .footer-social-links img { display: block; width: 28px; height: 28px; object-fit: contain; }
+body .site-footer :is(.footer-page-links, .footer-social-links) a { color: var(--theme-footer-text, #dde5ee) !important; text-decoration: none; }
+body .site-footer :is(.footer-page-links, .footer-social-links) a:hover { color: var(--theme-footer-link, #6afbfb) !important; }
+.footer-copyright { margin: 1.5rem 0 0; text-align: center; font-size: .95rem; }
+.footer-additional { margin-top: .75rem; text-align: center; font-size: .85rem; }
+@media (max-width: 1000px) {
+  .footer-main { grid-template-columns: 1fr 1fr; }
+  .footer-identity { grid-row: span 2; }
+  .footer-social-links { justify-content: flex-start; }
+}
+@media (max-width: 600px) {
+  .footer-main { grid-template-columns: 1fr; gap: 1.75rem; }
+  .footer-identity { grid-row: auto; }
+  .footer-page-links { gap: 1rem 1.5rem; }
+  .footer-copyright { text-align: left; }
+  .footer-additional { text-align: left; }
+}

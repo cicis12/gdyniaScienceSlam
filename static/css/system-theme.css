@@ -59,7 +59,7 @@ body.public-site .team-page :is(.team-card, .team-dialog) p { color: var(--team-
 body .site-nav, body .site-mobile-menu { background: var(--theme-header-background) !important; color: var(--theme-header-text) !important; }
 body .site-nav :is(.site-links a, .site-mobile-menu a, .site-menu-toggle) { color: var(--theme-header-text) !important; }
 body .site-nav :is(.site-links, .site-mobile-menu) a.site-registration { background: var(--theme-header-button) !important; color: var(--theme-header-button-text) !important; }
-.site-logo { display: block; background: var(--theme-header-logo); mask: url('/static/assets/logo.png') center / contain no-repeat; }
+.site-logo { display: block; background: var(--theme-header-logo); mask: var(--site-logo-image, url('/static/assets/logo.png')) center / contain no-repeat; }
 .site-logo img { visibility: hidden; filter: none; }
 body .site-footer { background: var(--theme-footer-background) !important; color: var(--theme-footer-text) !important; border-color: var(--theme-footer-border) !important; }
 body .site-footer :is(.footer-contact, .footer-location) { color: var(--theme-footer-text) !important; }

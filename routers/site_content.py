@@ -22,7 +22,7 @@ from home_images import HomeImage, HomeImages, IMAGE_SLOTS, IMAGE_POSITIONS, get
 from image_uploads import normalize_image, MAX_IMAGE_BYTES
 from starlette.concurrency import run_in_threadpool
 from system_settings import (COLOR_GROUPS, DEFAULT_THEME, DEFAULT_FOOTER, DEFAULT_HOME, HOME_FIELDS,
-                             THEME_KEY, FOOTER_KEY, HOME_KEY, HOME_SECTIONS_KEY, HOME_SECTIONS, DEFAULT_HOME_SECTIONS, load_public_settings, validate_settings)
+                             THEME_KEY, FOOTER_KEY, HOME_KEY, HOME_SECTIONS_KEY, HOME_SECTIONS, DEFAULT_HOME_SECTIONS, FOOTER_PLATFORMS, load_public_settings, validate_settings)
 from team_theme import COLOR_FIELDS, DEFAULT_PALETTE, PALETTE_KEY, DETAILS_KEY, get_team_palette, valid_color, team_details_enabled
 
 PHOTO_DIR = Path(__file__).resolve().parents[1] / 'static' / 'uploads' / 'team'
@@ -67,6 +67,7 @@ def build_router(require_superadmin):
             'visibility': page_visibility(db),
             'forms': db.query(FormInfo).order_by(FormInfo.name).all(),
             'site_settings': load_public_settings(db), 'color_groups': COLOR_GROUPS,
+            'footer_platforms': FOOTER_PLATFORMS,
             'event_datetime': event.value if event else '',
             'event_date_only': bool(date_only and date_only.value == 'true'),
         })
@@ -131,7 +132,25 @@ def build_router(require_superadmin):
 
     @router.post('/footer')
     async def save_footer(request: Request, db: Session = Depends(get_db)):
-        return await save_setting(request, db, FOOTER_KEY, DEFAULT_FOOTER, '/admin/content?saved=1#footer')
+        form = await request.form()
+        values = load_public_settings(db)['footer'].copy()
+        for key in ('email', 'location', 'additional', 'logo_alt', 'copyright'):
+            if key in form:
+                values[key] = form[key]
+        for key, prefix, fields in (('page_links', 'page', ('label', 'href')),
+                                    ('social_links', 'social', ('label', 'href', 'platform', 'icon_url'))):
+            if 'links_editor' in form:
+                columns = [form.getlist(f'{prefix}_{field}') for field in fields]
+                if len({len(column) for column in columns}) != 1:
+                    raise HTTPException(422, 'Nieprawidłowy zestaw linków.')
+                values[key] = [dict(zip(fields, row)) for row in zip(*columns)]
+        try:
+            values = validate_settings(FOOTER_KEY, values)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        db.merge(SystemSetting(key=FOOTER_KEY, value=json.dumps(values, ensure_ascii=False)))
+        db.commit()
+        return RedirectResponse('/admin/content?saved=1#footer', 303)
 
     @router.post('/home')
     async def save_home(request: Request, db: Session = Depends(get_db)):

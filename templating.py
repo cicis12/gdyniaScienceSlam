@@ -48,6 +48,7 @@ def create_templates():
     templates.env.globals['public_html_path'] = public_html_path
     templates.env.globals['public_paths'] = [path for _, path, _ in PUBLIC_PAGES]
     templates.env.globals['public_page_key'] = public_page_key
+    templates.env.globals['page_for_path'] = page_for_path
     templates.env.globals['page_display_mode'] = page_display_mode
     templates.env.globals['default_site_settings'] = {'theme': DEFAULT_THEME, 'footer': DEFAULT_FOOTER, 'home': DEFAULT_HOME, 'page_modes': DEFAULT_PAGE_MODES, 'home_sections': DEFAULT_HOME_SECTIONS}
     return templates

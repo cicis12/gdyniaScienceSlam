@@ -1,8 +1,28 @@
 {% set footer = (request.state.site_settings|default(default_site_settings)).footer %}
-<footer class="site-footer bottom-0 left-0 w-full py-12 text-center">
-  {% if footer.email %}<div class="footer-contact mb-2">{% include 'macros/fontawesome/envelope.svg' %} {{ footer.email| safe_html }}</div>{% endif %}
-  {% if footer.location %}<div class="footer-location mb-2">{% include 'macros/fontawesome/location-dot.svg' %} {{ footer.location| safe_html }}</div>{% endif %}
-  <p class="footer-small text-sm">© 2026 Gdynia Science Slam</p>
-  {% if footer.additional %}<div class="footer-small text-sm px-6">{{ footer.additional| safe_html }}</div>{% endif %}
-  {% if (request.state.site_settings|default({})).get('analytics_enabled', false) %}<button type="button" id="stop-link-analytics" class="analytics-opt-out" hidden>Wyłącz statystyki tej wizyty</button>{% endif %}
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-main">
+      <div class="footer-identity">
+        <img class="footer-logo" src="{{ asset_url('assets/logo.png') }}" alt="{{ footer.logo_alt }}" loading="lazy" width="256" height="80">
+        {% if footer.email %}<div class="footer-contact">{% include 'macros/fontawesome/envelope.svg' %}<div>{{ footer.email|safe_html }}</div></div>{% endif %}
+        {% if footer.location %}<div class="footer-location">{% include 'macros/fontawesome/location-dot.svg' %}<div>{{ footer.location|safe_html }}</div></div>{% endif %}
+      </div>
+      <nav class="footer-page-links" aria-label="Linki w stopce">
+        {% for link in footer.page_links %}
+          {% set page = page_for_path(link.href.split('?')[0].split('#')[0]) %}
+          {% if not page or (request.state.page_visibility|default({})).get(page, true) %}<a href="{{ link.href }}">{{ link.label }}</a>{% endif %}
+        {% endfor %}
+      </nav>
+      <nav class="footer-social-links" aria-label="Media społecznościowe">
+        {% for link in footer.social_links %}
+        <a href="{{ link.href }}" aria-label="{{ link.label }}" title="{{ link.label }}" target="_blank" rel="noopener noreferrer">
+          {% if link.icon_url %}<img src="{{ link.icon_url }}" alt="" width="28" height="28" loading="lazy">{% else %}{% with platform=link.platform %}{% include 'macros/social_icon.html' %}{% endwith %}{% endif %}
+        </a>
+        {% endfor %}
+      </nav>
+    </div>
+    {% if footer.copyright %}<p class="footer-small footer-copyright">{{ footer.copyright }}</p>{% endif %}
+    {% if footer.additional %}<div class="footer-small footer-additional">{{ footer.additional|safe_html }}</div>{% endif %}
+    {% if (request.state.site_settings|default({})).get('analytics_enabled', false) %}<button type="button" id="stop-link-analytics" class="analytics-opt-out" hidden>Wyłącz statystyki tej wizyty</button>{% endif %}
+  </div>
 </footer>

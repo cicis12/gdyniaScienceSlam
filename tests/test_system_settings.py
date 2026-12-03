@@ -131,6 +131,46 @@ class SystemSettingsTests(unittest.TestCase):
         self.assertIn('New archive copy', home)
         self.assertIn('New archive copy', self.client.get('/admin/content/home').text)
 
+    def test_footer_links_icons_and_text_save_render_and_clear(self):
+        data = {
+            'links_editor': '1', 'email': 'hello@example.com', 'location': 'Gdynia, Polska',
+            'additional': '', 'copyright': '© 2027 Our event', 'logo_alt': 'Our logo',
+            'page_label': ['Partnerzy', 'Dokumenty'], 'page_href': ['/partners', '/documents'],
+            'social_label': ['Instagram', 'Our channel'],
+            'social_href': ['https://instagram.com/example', 'https://youtube.com/example'],
+            'social_platform': ['instagram', 'youtube'], 'social_icon_url': ['', '/static/assets/logo.png'],
+        }
+        response = self.client.post('/admin/content/footer', data=data, follow_redirects=False)
+        self.assertEqual(response.status_code, 303)
+        footer = BeautifulSoup(self.client.get('/').text, 'html.parser').select_one('.site-footer')
+        self.assertEqual(footer.select_one('.footer-logo')['alt'], 'Our logo')
+        self.assertIn('Gdynia, Polska', footer.select_one('.footer-location').text)
+        self.assertEqual([a.text for a in footer.select('.footer-page-links a')], ['Partnerzy', 'Dokumenty'])
+        self.assertTrue(footer.select_one('a[aria-label="Instagram"] svg'))
+        self.assertEqual(footer.select_one('a[aria-label="Our channel"] img')['src'], '/static/assets/logo.png')
+        self.assertIn('© 2027 Our event', footer.text)
+        self.assertIn('https://instagram.com/example', self.client.get('/admin/content').text)
+        with self.sessions() as db:
+            stored = db.get(SystemSetting, FOOTER_KEY).value
+        for bad in ({'page_href': ['javascript:alert(1)', '/documents']},
+                    {'social_icon_url': ['', '//evil.example/icon.png']},
+                    {'social_platform': ['unknown', 'youtube']}):
+            self.assertEqual(self.client.post('/admin/content/footer', data={**data, **bad}).status_code, 422)
+            with self.sessions() as db:
+                self.assertEqual(db.get(SystemSetting, FOOTER_KEY).value, stored)
+        self.assertEqual(self.client.post('/admin/content/footer', data={'links_editor': '1'}).status_code, 200)
+        footer = BeautifulSoup(self.client.get('/').text, 'html.parser').select_one('.site-footer')
+        self.assertFalse(footer.select('.footer-page-links a, .footer-social-links a'))
+
+    def test_old_footer_configuration_keeps_text_and_gets_new_defaults(self):
+        with self.sessions() as db:
+            db.merge(SystemSetting(key=FOOTER_KEY, value=json.dumps({'email': 'old@example.com', 'location': 'Old venue', 'additional': 'Old copy'})))
+            db.commit()
+        footer = BeautifulSoup(self.client.get('/').text, 'html.parser').select_one('.site-footer')
+        self.assertIn('old@example.com', footer.text)
+        self.assertIn('Old venue', footer.text)
+        self.assertTrue(footer.select_one('.footer-logo'))
+
     def test_new_settings_are_superadmin_only_and_preview_does_not_save(self):
         with self.sessions() as db:
             count = db.query(SystemSetting).count()

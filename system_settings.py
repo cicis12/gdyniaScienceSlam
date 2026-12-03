@@ -1,5 +1,6 @@
 """Shared public colors, footer markup, and editable homepage copy."""
 import json
+from urllib.parse import urlsplit
 
 from models import SystemSetting
 from site_pages import PUBLIC_PAGES
@@ -41,7 +42,42 @@ DEFAULT_THEME = {f'{group}_{key}': default for group, _, fields in COLOR_GROUPS 
 DEFAULT_FOOTER = {
     'email': 'gdyniascienceslam@gmail.com', 'location': 'Gdynia',
     'additional': 'Konferencja Gdynia Science Slam jest organizowana przez <a href="https://lo3.gdynia.pl">III Liceum Ogólnokształcące z Oddziałami Dwujęzycznymi im. Marynarki Wojennej RP w Gdyni</a>',
+    'logo_alt': 'Gdynia Science Slam',
+    'copyright': '© 2026 Gdynia Science Slam',
+    'page_links': [{'label': 'Polityka prywatności', 'href': '/documents'},
+                   {'label': 'Zostań partnerem', 'href': '/become-a-partner'}],
+    'social_links': [],
 }
+FOOTER_PLATFORMS = ('instagram', 'linkedin', 'youtube', 'facebook', 'tiktok', 'x', 'website')
+
+
+def valid_footer_url(value):
+    if not isinstance(value, str) or not value or any(c.isspace() or ord(c) < 32 or c == '\\' for c in value):
+        return False
+    parsed = urlsplit(value)
+    return (value.startswith('/') and not value.startswith('//')) or (parsed.scheme in {'http', 'https'} and bool(parsed.netloc))
+
+
+def validate_footer(saved):
+    # Older saved footers only contain the three original text fields.
+    if not isinstance(saved, dict) or set(saved) - set(DEFAULT_FOOTER):
+        raise ValueError('Nieprawidłowy zestaw ustawień stopki.')
+    result = {**DEFAULT_FOOTER, **saved}
+    for key in ('email', 'location', 'additional', 'logo_alt', 'copyright'):
+        if not isinstance(result[key], str) or len(result[key]) > 10000:
+            raise ValueError('Tekst stopki może mieć maksymalnie 10000 znaków.')
+    for key, fields in (('page_links', {'label', 'href'}), ('social_links', {'label', 'href', 'platform', 'icon_url'})):
+        rows = result[key]
+        if not isinstance(rows, list) or len(rows) > 30:
+            raise ValueError('Możesz dodać maksymalnie 30 linków w każdej sekcji.')
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != fields or not all(isinstance(v, str) and len(v) <= 2000 for v in row.values()):
+                raise ValueError('Nieprawidłowy link stopki.')
+            if not row['label'].strip() or not valid_footer_url(row['href']):
+                raise ValueError('Podaj nazwę linku i poprawny adres (https:// lub /strona).')
+            if key == 'social_links' and (row['platform'] not in FOOTER_PLATFORMS or (row['icon_url'] and not valid_footer_url(row['icon_url']))):
+                raise ValueError('Wybierz platformę i poprawny adres obrazu ikony.')
+    return result
 HOME_FIELDS = (
     ('hero', 'Wprowadzenie', (
         ('hero_title', 'Tytuł', 'Gdynia Science Slam'),
@@ -72,6 +108,8 @@ DEFAULT_HOME = {key: default for _, _, fields in HOME_FIELDS for key, _, default
 
 
 def validate_settings(key, saved):
+    if key == FOOTER_KEY:
+        return validate_footer(saved)
     # Ignore retired labels when importing older configuration bundles.
     if key == HOME_KEY and isinstance(saved, dict):
         saved = {name: value for name, value in saved.items() if name not in {'hero_overline', 'hero_date', 'hero_status'}}

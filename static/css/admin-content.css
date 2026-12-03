@@ -131,3 +131,6 @@ body.settings-preview-open { overflow: hidden; }
 .analytics-report-link-action { font-weight: 700; white-space: nowrap; }
 .analytics-report-link:hover { background: #d5e2f6; border-color: #18395d; }
 .analytics-report-link:focus-visible { outline: 3px solid #036363; outline-offset: 3px; }
+
+.footer-editor-row { display: grid; gap: .75rem; padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--powder-300, #bacade); border-radius: .5rem; }
+.footer-editor-row label { display: grid; gap: .35rem; }
