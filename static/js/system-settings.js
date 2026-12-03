@@ -92,3 +92,25 @@
     frame.style.width = event.target.value;
   });
 })();
+
+(() => {
+  const editor = document.querySelector('#footer form');
+  if (!editor) return;
+  editor.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.footerAdd) {
+      const kind = button.dataset.footerAdd;
+      const list = editor.querySelector(`[data-footer-list="${kind}"]`);
+      if (list.children.length >= 30) return;
+      list.append(editor.querySelector(`#footer-${kind}-row`).content.cloneNode(true));
+      list.lastElementChild.querySelector('input').focus();
+      return;
+    }
+    const row = button.closest('[data-footer-row]');
+    if (!row) return;
+    if (button.hasAttribute('data-footer-remove')) row.remove();
+    if (button.hasAttribute('data-footer-up') && row.previousElementSibling) row.previousElementSibling.before(row);
+    if (button.hasAttribute('data-footer-down') && row.nextElementSibling) row.nextElementSibling.after(row);
+  });
+})();
