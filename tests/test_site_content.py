@@ -97,6 +97,39 @@ class ContentTests(unittest.TestCase):
         self.assertEqual(self.client.post(f'/admin/content/team/{member_id}/delete').status_code, 200)
         self.assertNotIn('Updated Person', self.client.get('/team').text)
 
+    def test_team_upload_preserves_transparency_on_create_and_update(self):
+        self.login()
+        for image_format, mode in [('WEBP', 'RGBA'), ('PNG', 'RGBA'), ('PNG', 'P')]:
+            with self.subTest(image_format=image_format, mode=mode):
+                source = Image.new('RGBA', (12, 4), (255, 0, 0, 0))
+                source.paste((255, 0, 0, 128), (4, 0, 8, 4))
+                source.paste((255, 0, 0, 255), (8, 0, 12, 4))
+                if mode == 'P':
+                    source = source.convert('P')
+                output = BytesIO()
+                source.save(output, image_format)
+                photo = ('portrait.' + image_format.lower(), output.getvalue(),
+                         'image/' + image_format.lower())
+                data = {'name': 'Transparent Person', 'position': 'Designer', 'description': 'Bio'}
+                response = self.client.post('/admin/content/team', data=data, files={'photo': photo})
+                self.assertEqual(response.status_code, 200)
+                with self.sessions() as db:
+                    member = db.query(TeamMember).filter_by(name=data['name']).one()
+                    member_id, created_photo = member.id, member.photo
+                response = self.client.post(f'/admin/content/team/{member_id}', data=data,
+                                            files={'photo': photo})
+                self.assertEqual(response.status_code, 200)
+                with self.sessions() as db:
+                    updated_photo = db.get(TeamMember, member_id).photo
+                self.assertNotEqual(created_photo, updated_photo)
+                for path in [created_photo, updated_photo]:
+                    with Image.open(Path(self.temp.name) / Path(path).name) as image:
+                        self.assertEqual(image.format, 'WEBP')
+                        self.assertEqual(image.mode, 'RGBA')
+                        self.assertEqual(image.getchannel('A').tobytes(),
+                                         source.convert('RGBA').getchannel('A').tobytes())
+                self.client.post(f'/admin/content/team/{member_id}/delete')
+
     def test_visibility_blocks_every_page_and_keeps_admin_access(self):
         self.login()
         self.assertEqual(self.client.post('/admin/content/pages').status_code, 200)

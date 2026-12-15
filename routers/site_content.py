@@ -2,11 +2,7 @@
 from pathlib import Path
 from typing import Literal
 from uuid import uuid4
-from io import BytesIO
-import warnings
 import json
-
-from PIL import Image, UnidentifiedImageError
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
@@ -37,17 +33,8 @@ async def save_photo(photo):
     if len(data) > MAX_PHOTO_SIZE:
         raise HTTPException(422, 'Zdjęcie może mieć maksymalnie 5 MB.')
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter('error', Image.DecompressionBombWarning)
-            with Image.open(BytesIO(data)) as image:
-                if image.format not in {'JPEG', 'PNG', 'WEBP'} or image.width * image.height > 20_000_000:
-                    raise ValueError('Unsupported image')
-                image.load()
-                image.thumbnail((1600, 1600))
-                output = BytesIO()
-                image.convert('RGB').save(output, format='WEBP', quality=88)
-                data = output.getvalue()
-    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
+        data = await run_in_threadpool(normalize_image, data, max_size=1600)
+    except ValueError:
         raise HTTPException(422, 'Wybierz zdjęcie JPG, PNG lub WebP.')
     PHOTO_DIR.mkdir(parents=True, exist_ok=True)
     filename = f'{uuid4().hex}.webp'
